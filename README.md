@@ -1,22 +1,28 @@
 # Portrait -> 16-bit Pixel Art (Hybrid ML)
 
-A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K-Means++ color quantization + 4×4 Bayer ordered dithering) against a **custom-trained PyTorch neural model** (CUT — Contrastive Unpaired Translation, trained on Google Colab).
+A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K-Means++ color quantization + 4×4 Bayer ordered dithering) against a **custom-trained PyTorch neural model** (**CUT — Contrastive Unpaired Translation**, trained on Google Colab).
 
 ## Project Structure
 
 ```text
 ├── src/
-│   └── baseline/
-│       ├── preprocess.py   # Portrait square crop & edge-preserving smoothing
-│       ├── quantizer.py    # sRGB <-> CIELAB math, K-Means++ in NumPy, Bayer dithering
-│       ├── metrics.py      # CIE76 Delta-E perceptual error & SSIM
-│       └── pipeline.py     # End-to-end PixelArtBaseline + comparison sheet builder
+│   ├── baseline/
+│   │   ├── preprocess.py     # Portrait square crop & edge-preserving smoothing
+│   │   ├── quantizer.py      # sRGB <-> CIELAB math, K-Means++ in NumPy, Bayer dithering
+│   │   ├── metrics.py        # CIE76 Delta-E perceptual error & SSIM
+│   │   └── pipeline.py       # End-to-end PixelArtBaseline + comparison sheet builder
+│   └── neural/
+│       ├── generator.py      # ResNetGenerator with multi-scale encoder hooks
+│       ├── discriminator.py  # PatchGAN discriminator
+│       └── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
+├── notebooks/
+│   └── train_cut_colab.ipynb # Google Colab GPU training & Baseline vs. CUT comparison
 ├── scripts/
-│   └── run_baseline.py     # CLI runner for any portrait or --demo
+│   └── run_baseline.py       # CLI runner for any portrait or --demo
 └── requirements.txt
 ```
 
-## Quick Start (Step 1: Classical ML Baseline)
+## Step 1: Classical ML Baseline (Local, Pure Python)
 
 Run a quick smoke test on a synthetic portrait:
 
@@ -29,3 +35,9 @@ Run on your own portrait image:
 ```bash
 python scripts/run_baseline.py --input path/to/portrait.jpg --grid 64 --colors 16 --dither 6.0
 ```
+
+## Step 2: Custom PyTorch CUT Model (Google Colab GPU)
+
+1. Push the repo to GitHub, then open `notebooks/train_cut_colab.ipynb` in **Google Colab** (`Runtime -> Change runtime type -> T4 GPU`).
+2. The notebook automatically clones this repo, streams a clean subset of **FFHQ** (real portraits) and **`nullHawk/anime-pixel-art-animefacesv2`** (pixel-art portraits), trains **CUT** from scratch, and compares **Original vs. Classical ML Baseline vs. Trained PyTorch CUT** side-by-side.
+3. Download the exported `cut_portrait2pixel.pt` weights into a local `models/` folder for Step 3 local inference & Data Engineering.

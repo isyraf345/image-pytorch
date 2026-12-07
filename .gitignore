@@ -1,5 +1,9 @@
-# Generated outputs & artifacts
+# Generated outputs, local datasets & model weights
 outputs/
+data/
+models/*.pt
+models/*.pth
+models/*.onnx
 
 # Python caches & virtual environments
 __pycache__/
