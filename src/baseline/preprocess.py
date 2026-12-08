@@ -29,29 +29,32 @@ def crop_portrait_square(
     rgb = image.convert("RGB")
     w, h = rgb.size
 
-    if _HAS_CV2:
-        gray = cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2GRAY)
-        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        detector = cv2.CascadeClassifier(cascade_path)
-        faces = detector.detectMultiScale(
-            gray,
-            scaleFactor=1.1,
-            minNeighbors=5,
-            minSize=(max(32, min(w, h) // 8), max(32, min(w, h) // 8)),
-        )
-        if len(faces) > 0:
-            # Pick the largest detected face
-            x, y, fw, fh = max(faces, key=lambda box: box[2] * box[3])
-            cx = x + fw / 2.0
-            cy = y + fh * 0.46  # Slightly above center to include hair/top of head
-            side = max(fw, fh) * (1.0 + 2.0 * face_padding)
-            side = min(side, float(min(w, h)))
+    if _HAS_CV2 and hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
+        try:
+            gray = cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2GRAY)
+            cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+            detector = cv2.CascadeClassifier(cascade_path)
+            faces = detector.detectMultiScale(
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=5,
+                minSize=(max(32, min(w, h) // 8), max(32, min(w, h) // 8)),
+            )
+            if len(faces) > 0:
+                # Pick the largest detected face
+                x, y, fw, fh = max(faces, key=lambda box: box[2] * box[3])
+                cx = x + fw / 2.0
+                cy = y + fh * 0.46  # Slightly above center to include hair/top of head
+                side = max(fw, fh) * (1.0 + 2.0 * face_padding)
+                side = min(side, float(min(w, h)))
 
-            left = int(round(np.clip(cx - side / 2.0, 0, w - side)))
-            top = int(round(np.clip(cy - side / 2.0, 0, h - side)))
-            right = int(round(left + side))
-            bottom = int(round(top + side))
-            return rgb.crop((left, top, right, bottom)), True
+                left = int(round(np.clip(cx - side / 2.0, 0, w - side)))
+                top = int(round(np.clip(cy - side / 2.0, 0, h - side)))
+                right = int(round(left + side))
+                bottom = int(round(top + side))
+                return rgb.crop((left, top, right, bottom)), True
+        except Exception:
+            pass
 
     # Fallback: upper-center square crop
     side = min(w, h)
@@ -71,7 +74,7 @@ def smooth_preserving_edges(
     Falls back to a mild PIL MedianFilter if OpenCV is not installed.
     """
     arr = np.array(image.convert("RGB"))
-    if _HAS_CV2:
+    if _HAS_CV2 and hasattr(cv2, "bilateralFilter"):
         smoothed = cv2.bilateralFilter(
             arr, d=diameter, sigmaColor=sigma_color, sigmaSpace=sigma_space
         )

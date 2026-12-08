@@ -14,11 +14,13 @@ A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K
 │   └── neural/
 │       ├── generator.py      # ResNetGenerator with multi-scale encoder hooks
 │       ├── discriminator.py  # PatchGAN discriminator
-│       └── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
+│       ├── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
+│       └── inference.py      # Local CUT + Hybrid (CUT + K-Means) inference & 4-way sheet
 ├── notebooks/
 │   └── train_cut_colab.ipynb # Google Colab GPU training & Baseline vs. CUT comparison
 ├── scripts/
-│   └── run_baseline.py       # CLI runner for any portrait or --demo
+│   ├── run_baseline.py       # CLI runner for Classical ML baseline or --demo
+│   └── compare_models.py     # 4-way local comparison: Original | Classical | CUT | Hybrid
 └── requirements.txt
 ```
 
@@ -40,4 +42,8 @@ python scripts/run_baseline.py --input path/to/portrait.jpg --grid 64 --colors 1
 
 1. Push the repo to GitHub, then open `notebooks/train_cut_colab.ipynb` in **Google Colab** (`Runtime -> Change runtime type -> T4 GPU`).
 2. The notebook automatically clones this repo, streams a clean subset of **FFHQ** (real portraits) and **`nullHawk/anime-pixel-art-animefacesv2`** (pixel-art portraits), trains **CUT** from scratch, and compares **Original vs. Classical ML Baseline vs. Trained PyTorch CUT** side-by-side.
-3. Download the exported `cut_portrait2pixel.pt` weights into a local `models/` folder for Step 3 local inference & Data Engineering.
+3. Download the exported `cut_portrait2pixel.pt` weights from Google Drive into a local `models/` folder, then run a 4-way local comparison (**Original vs. Classical ML vs. PyTorch CUT vs. Hybrid**):
+
+```bash
+python scripts/compare_models.py --input path/to/portrait.jpg --checkpoint models/cut_portrait2pixel.pt
+```
