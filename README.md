@@ -11,16 +11,22 @@ A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K
 │   │   ├── quantizer.py      # sRGB <-> CIELAB math, K-Means++ in NumPy, Bayer dithering
 │   │   ├── metrics.py        # CIE76 Delta-E perceptual error & SSIM
 │   │   └── pipeline.py       # End-to-end PixelArtBaseline + comparison sheet builder
-│   └── neural/
-│       ├── generator.py      # ResNetGenerator with multi-scale encoder hooks
-│       ├── discriminator.py  # PatchGAN discriminator
-│       ├── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
-│       └── inference.py      # Local CUT + Hybrid (CUT + K-Means) inference & 4-way sheet
+│   ├── neural/
+│   │   ├── generator.py      # ResNetGenerator with multi-scale encoder hooks
+│   │   ├── discriminator.py  # PatchGAN discriminator
+│   │   ├── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
+│   │   └── inference.py      # Local CUT + Hybrid (CUT + K-Means) inference & 4-way sheet
+│   └── data/
+│       ├── quality.py        # dHash deduplication, Laplacian sharpness, luminance & CIELAB descriptors
+│       ├── pca_filter.py     # From-scratch SVD/PCA outlier detection (Mahalanobis + recon residual)
+│       └── medallion.py      # Bronze -> Silver -> Gold ETL + Parquet/CSV & DuckDB catalog
 ├── notebooks/
-│   └── train_cut_colab.ipynb # Google Colab GPU training & Baseline vs. CUT comparison
+│   ├── train_cut_colab.ipynb     # v1 Colab GPU training (raw data baseline)
+│   └── train_cut_v2_colab.ipynb  # v2 Colab GPU training (Gold DE data + tuned CUT loss)
 ├── scripts/
 │   ├── run_baseline.py       # CLI runner for Classical ML baseline or --demo
-│   └── compare_models.py     # 4-way local comparison: Original | Classical | CUT | Hybrid
+│   ├── compare_models.py     # 4-way local comparison: Original | Classical | CUT | Hybrid
+│   └── run_data_pipeline.py  # CLI runner for Bronze -> Silver -> Gold DE pipeline or --demo
 └── requirements.txt
 ```
 
