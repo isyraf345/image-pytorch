@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portrait → 16-bit Pixel Art</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #171a23;
+      --border: #262b38;
+      --text: #e8ecf4;
+      --muted: #93a0b8;
+      --accent: #6c8cff;
+      --accent-hover: #839eff;
+      --good: #34d399;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 880px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.02em; }
+    .pill {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    select, input[type="range"], input[type="file"] {
+      width: 100%;
+      background: #10131a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .upload-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .upload-box:hover { border-color: var(--accent); }
+    .btn {
+      margin-top: 16px;
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .img-panel {
+      background: #10131a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .img-panel h3 {
+      margin: 0 0 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .img-panel img {
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 8px;
+      image-rendering: pixelated;
+      background: #0b0d12;
+    }
+    .palette {
+      display: flex;
+      height: 22px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+    }
+    .swatch { flex: 1; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .chip-btn {
+      background: #10131a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .chip-btn:hover { border-color: var(--accent); }
+    .chip-btn.good { border-color: var(--good); color: var(--good); }
+    .chip-btn.bad { border-color: var(--bad); color: var(--bad); }
+    .status { font-size: 0.84rem; color: var(--muted); margin-top: 10px; min-height: 1.2em; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Portrait → 16-bit Pixel Art</h1>
+      <span class="pill" id="healthPill">Checking backend…</span>
+    </header>
+
+    <section class="card">
+      <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+        <div id="fileLabel">Tap to upload a portrait photo (JPG / PNG / WebP)</div>
+        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+      </div>
+
+      <div class="controls">
+        <label>
+          Mode
+          <select id="mode">
+            <option value="classical" selected>Classical ML (CIELAB K-Means++)</option>
+            <option value="hybrid">Hybrid (PyTorch CUT + K-Means)</option>
+            <option value="cut">PyTorch CUT (Raw Neural)</option>
+          </select>
+        </label>
+        <label>
+          Pixel Grid
+          <select id="gridSize">
+            <option value="64" selected>64 × 64 (Classic 16-bit)</option>
+            <option value="96">96 × 96 (Detailed)</option>
+            <option value="128">128 × 128 (Hi-Res)</option>
+            <option value="32">32 × 32 (Chunky Retro)</option>
+          </select>
+        </label>
+        <label>
+          Palette Colors: <span id="colorsVal">16</span>
+          <input id="numColors" type="range" min="8" max="32" step="2" value="16" />
+        </label>
+        <label>
+          Bayer Dither: <span id="ditherVal">6.0</span>
+          <input id="dither" type="range" min="0" max="12" step="1" value="6" />
+        </label>
+      </div>
+
+      <button id="convertBtn" class="btn" disabled>Convert to 16-bit Pixel Art</button>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section id="resultCard" class="card hidden">
+      <div class="grid-2">
+        <div class="img-panel">
+          <h3>Original</h3>
+          <img id="origPreview" alt="Original portrait" style="image-rendering: auto;" />
+        </div>
+        <div class="img-panel">
+          <h3 id="resultTitle">16-bit Pixel Art</h3>
+          <img id="resultPreview" alt="Pixel art result" />
+        </div>
+      </div>
+
+      <div id="paletteBar" class="palette hidden"></div>
+
+      <div class="meta-row">
+        <div id="metricsText"></div>
+        <div class="actions">
+          <a id="downloadUpscaled" class="chip-btn" download="pixel_art_512px.png">Download 512px</a>
+          <a id="downloadNative" class="chip-btn" download="pixel_art_native.png">Download Native</a>
+          <button id="thumbUp" class="chip-btn">👍 Good</button>
+          <button id="thumbDown" class="chip-btn">👎 Needs Work</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const convertBtn = document.getElementById('convertBtn');
+    const statusEl = document.getElementById('status');
+    const resultCard = document.getElementById('resultCard');
+    const origPreview = document.getElementById('origPreview');
+    const resultPreview = document.getElementById('resultPreview');
+    const resultTitle = document.getElementById('resultTitle');
+    const paletteBar = document.getElementById('paletteBar');
+    const metricsText = document.getElementById('metricsText');
+    const downloadUpscaled = document.getElementById('downloadUpscaled');
+    const downloadNative = document.getElementById('downloadNative');
+    const thumbUp = document.getElementById('thumbUp');
+    const thumbDown = document.getElementById('thumbDown');
+    const healthPill = document.getElementById('healthPill');
+
+    let selectedFile = null;
+    let currentJobId = null;
+
+    document.getElementById('numColors').addEventListener('input', (e) => {
+      document.getElementById('colorsVal').textContent = e.target.value;
+    });
+    document.getElementById('dither').addEventListener('input', (e) => {
+      document.getElementById('ditherVal').textContent = Number(e.target.value).toFixed(1);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      selectedFile = f;
+      fileLabel.textContent = `Selected: ${f.name}`;
+      origPreview.src = URL.createObjectURL(f);
+      convertBtn.disabled = false;
+    });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const ver = data.default_neural_version || 'classical-only';
+        healthPill.textContent = `Ready · ${ver} (${data.device})`;
+      } catch {
+        healthPill.textContent = 'Backend unreachable';
+      }
+    }
+
+    convertBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      convertBtn.disabled = true;
+      statusEl.textContent = 'Converting portrait…';
+      thumbUp.classList.remove('good');
+      thumbDown.classList.remove('bad');
+
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('mode', document.getElementById('mode').value);
+      form.append('grid_size', document.getElementById('gridSize').value);
+      form.append('num_colors', document.getElementById('numColors').value);
+      form.append('dither_strength', document.getElementById('dither').value);
+
+      try {
+        const res = await fetch('/convert', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Conversion failed');
+
+        currentJobId = data.job_id;
+        resultPreview.src = data.image_base64;
+        downloadUpscaled.href = data.image_base64;
+        downloadNative.href = data.native_base64;
+        resultTitle.textContent = `${data.mode.toUpperCase()} (${data.model_version})`;
+
+        const m = data.metrics;
+        const parts = [`${m.runtime_ms} ms`, `SSIM ${m.ssim}`];
+        if (m.mean_delta_e !== undefined) parts.push(`ΔE ${m.mean_delta_e}`);
+        metricsText.textContent = `Job ${data.job_id} · ${parts.join(' · ')}`;
+
+        paletteBar.innerHTML = '';
+        if (data.palette_hex && data.palette_hex.length > 0) {
+          data.palette_hex.forEach((hex) => {
+            const div = document.createElement('div');
+            div.className = 'swatch';
+            div.style.background = hex;
+            div.title = hex;
+            paletteBar.appendChild(div);
+          });
+          paletteBar.classList.remove('hidden');
+        } else {
+          paletteBar.classList.add('hidden');
+        }
+
+        resultCard.classList.remove('hidden');
+        statusEl.textContent = 'Done!';
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        convertBtn.disabled = false;
+      }
+    });
+
+    async function sendFeedback(rating) {
+      if (!currentJobId) return;
+      try {
+        const res = await fetch('/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_id: currentJobId, rating }),
+        });
+        if (res.ok) {
+          thumbUp.classList.toggle('good', rating === 'up');
+          thumbDown.classList.toggle('bad', rating === 'down');
+          statusEl.textContent = `Feedback saved (${rating === 'up' ? '👍' : '👎'}) for job ${currentJobId}.`;
+        }
+      } catch (err) {
+        statusEl.textContent = `Feedback error: ${err.message}`;
+      }
+    }
+
+    thumbUp.addEventListener('click', () => sendFeedback('up'));
+    thumbDown.addEventListener('click', () => sendFeedback('down'));
+
+    checkHealth();
+  </script>
+</body>
+</html>

@@ -16,10 +16,13 @@ A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K
 │   │   ├── discriminator.py  # PatchGAN discriminator
 │   │   ├── losses.py         # LSGAN adversarial loss + PatchNCE contrastive loss
 │   │   └── inference.py      # Local CUT + Hybrid (CUT + K-Means) inference & 4-way sheet
-│   └── data/
-│       ├── quality.py        # dHash deduplication, Laplacian sharpness, luminance & CIELAB descriptors
-│       ├── pca_filter.py     # From-scratch SVD/PCA outlier detection (Mahalanobis + recon residual)
-│       └── medallion.py      # Bronze -> Silver -> Gold ETL + Parquet/CSV & DuckDB catalog
+│   ├── data/
+│   │   ├── quality.py        # dHash deduplication, Laplacian sharpness, luminance & CIELAB descriptors
+│   │   ├── pca_filter.py     # From-scratch SVD/PCA outlier detection (Mahalanobis + recon residual)
+│   │   └── medallion.py      # Bronze -> Silver -> Gold ETL + Parquet/CSV & DuckDB catalog
+│   └── api/
+│       ├── telemetry.py      # SQLite conversion & user feedback telemetry store
+│       └── main.py           # FastAPI ML serving backend (/health, /convert, /feedback, /stats)
 ├── notebooks/
 │   ├── train_cut_colab.ipynb     # v1 Colab GPU training (raw data baseline)
 │   └── train_cut_v2_colab.ipynb  # v2 Colab GPU training (Gold DE data + tuned CUT loss)
@@ -53,3 +56,13 @@ python scripts/run_baseline.py --input path/to/portrait.jpg --grid 64 --colors 1
 ```bash
 python scripts/compare_models.py --input path/to/portrait.jpg --checkpoint models/cut_portrait2pixel.pt
 ```
+
+## Step 4: Local FastAPI Serving Backend + Telemetry
+
+Start the ML API on your local Wi-Fi (so your phone app or browser can reach it):
+
+```bash
+uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Interactive API docs are available at `http://localhost:8000/docs` (`/health`, `/convert`, `/feedback`, `/stats`).
