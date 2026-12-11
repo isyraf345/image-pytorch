@@ -36,7 +36,7 @@ with gr.Blocks(title="Portrait -> 16-bit Pixel Art") as demo:
 
 
 if __name__ == "__main__":
-    demo.launch(prevent_thread_lock=True)
+    demo.launch(prevent_thread_lock=True, ssr_mode=False)
     # Attach our FastAPI routes (/health, /convert, /feedback, /stats) onto Gradio's FastAPI app
     for route in fastapi_app.routes:
         if isinstance(route, APIRoute) and route.path != "/":
