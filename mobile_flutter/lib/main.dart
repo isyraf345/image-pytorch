@@ -39,9 +39,9 @@ class ConverterHomePage extends StatefulWidget {
 }
 
 class _ConverterHomePageState extends State<ConverterHomePage> {
-  // Use 10.0.2.2 for Android Emulator, or your laptop's Wi-Fi IP (e.g. http://192.168.1.15:8000) on a real phone.
+  // Defaults to your laptop's Wi-Fi IP (editable in-app anytime; use 10.0.2.2 on Android Emulator).
   final TextEditingController _serverUrlController =
-      TextEditingController(text: 'http://10.0.2.2:8000');
+      TextEditingController(text: 'http://10.171.77.236:8000');
   final ImagePicker _picker = ImagePicker();
 
   String _healthText = 'Not connected';
