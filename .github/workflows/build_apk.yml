@@ -32,6 +32,33 @@ jobs:
         working-directory: mobile_flutter
         run: flutter pub get
 
+      - name: Apply private custom app icon (if APP_ICON_BASE64 secret is set)
+        if: ${{ secrets.APP_ICON_BASE64 != '' }}
+        env:
+          APP_ICON_BASE64: ${{ secrets.APP_ICON_BASE64 }}
+        run: |
+          python3 -m pip install -q pillow
+          python3 - <<'EOF'
+          import base64, io, os
+          from pathlib import Path
+          from PIL import Image
+
+          raw = base64.b64decode(os.environ["APP_ICON_BASE64"])
+          img = Image.open(io.BytesIO(raw)).convert("RGB")
+          res_root = Path("mobile_flutter/android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              out = res_root / folder / "ic_launcher.png"
+              img.resize((px, px), Image.Resampling.LANCZOS).save(out, format="PNG")
+          print("Applied custom Android launcher icons cleanly.")
+          EOF
+
       - name: Build release APK
         working-directory: mobile_flutter
         run: flutter build apk --release
