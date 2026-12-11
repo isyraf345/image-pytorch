@@ -1,16 +1,14 @@
-"""Hugging Face Spaces (Free Gradio SDK) entrypoint.
+"""Hugging Face Spaces (Free Gradio + ZeroGPU) entrypoint.
 
-Runs our exact FastAPI ML backend (/health, /convert, /feedback, /stats, /)
-on port 7860 with Gradio mounted at /gradio so it deploys on a free HF Gradio Space
-(compatible with both CPU Basic and ZeroGPU).
+Launches Gradio via demo.launch() so HF ZeroGPU manages the port cleanly,
+and registers our FastAPI endpoints (/health, /convert, /feedback, /stats)
+directly onto Gradio's underlying FastAPI app.
 """
 
 from __future__ import annotations
 
-import os
-
 import gradio as gr
-import uvicorn
+from fastapi.routing import APIRoute
 
 try:
     import spaces
@@ -26,18 +24,21 @@ from src.api.main import app as fastapi_app
 
 with gr.Blocks(title="Portrait -> 16-bit Pixel Art") as demo:
     gr.Markdown(
-        "# Portrait -> 16-bit Pixel Art\n"
-        "- Mobile Web UI: [`/`](/)\n"
-        "- FastAPI Swagger Docs: [`/docs`](/docs)\n"
-        "- Health Check: [`/health`](/health)"
+        "# Portrait -> 16-bit Pixel Art API\n"
+        "Backend for the **Portrait2Pixel** Flutter mobile app.\n\n"
+        "- Health Check: [`/health`](/health)\n"
+        "- Live Telemetry Stats: [`/stats`](/stats)\n"
+        "- FastAPI Docs: [`/docs`](/docs)"
     )
     ping_btn = gr.Button("Check Backend Ready", visible=False)
     ping_out = gr.Textbox(visible=False)
     ping_btn.click(fn=_zerogpu_ping, outputs=ping_out)
 
-app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 if __name__ == "__main__":
-    port = int(os.environ.get("GRADIO_SERVER_PORT") or os.environ.get("PORT") or "7860")
-    print(f"Starting FastAPI + Gradio server on 0.0.0.0:{port}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    demo.launch(prevent_thread_lock=True)
+    # Attach our FastAPI routes (/health, /convert, /feedback, /stats) onto Gradio's FastAPI app
+    for route in fastapi_app.routes:
+        if isinstance(route, APIRoute) and route.path != "/":
+            demo.app.router.routes.append(route)
+    demo.block_thread()
