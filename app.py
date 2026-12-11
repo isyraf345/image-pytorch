@@ -1,13 +1,24 @@
 """Hugging Face Spaces (Free Gradio SDK) entrypoint.
 
 Runs our exact FastAPI ML backend (/health, /convert, /feedback, /stats, /)
-on port 7860 with Gradio mounted at /gradio so it deploys on a free HF Gradio Space.
+on port 7860 with Gradio mounted at /gradio so it deploys on a free HF Gradio Space
+(compatible with both CPU Basic and ZeroGPU).
 """
 
 from __future__ import annotations
 
 import gradio as gr
 import uvicorn
+
+try:
+    import spaces
+
+    @spaces.GPU
+    def _zerogpu_ping() -> str:
+        return "ready"
+except ImportError:
+    def _zerogpu_ping() -> str:
+        return "ready"
 
 from src.api.main import app as fastapi_app
 
@@ -18,6 +29,9 @@ with gr.Blocks(title="Portrait -> 16-bit Pixel Art") as demo:
         "- FastAPI Swagger Docs: [`/docs`](/docs)\n"
         "- Health Check: [`/health`](/health)"
     )
+    ping_btn = gr.Button("Check Backend Ready", visible=False)
+    ping_out = gr.Textbox(visible=False)
+    ping_btn.click(fn=_zerogpu_ping, outputs=ping_out)
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
