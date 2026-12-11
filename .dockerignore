@@ -1,0 +1,13 @@
+.git
+.github
+mobile_flutter
+notebooks
+outputs
+scripts
+data
+__pycache__
+*.pyc
+.venv
+venv
+README.md
+DEPLOY_HF_SPACES.md
