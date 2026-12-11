@@ -41,7 +41,7 @@ class ConverterHomePage extends StatefulWidget {
 class _ConverterHomePageState extends State<ConverterHomePage> {
   // Defaults to your live Hugging Face Spaces HTTPS backend (works anywhere on 4G/5G).
   final TextEditingController _serverUrlController =
-      TextEditingController(text: 'https://hafizisyraf-gambar-diy.hf.space');
+      TextEditingController(text: 'https://hafizisyraf-gambar-diy.hf.space/gradio_api/v1');
   final ImagePicker _picker = ImagePicker();
 
   String _healthText = 'Not connected';
