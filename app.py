@@ -40,5 +40,6 @@ if __name__ == "__main__":
     # Attach our FastAPI routes (/health, /convert, /feedback, /stats) onto Gradio's FastAPI app
     for route in fastapi_app.routes:
         if isinstance(route, APIRoute) and route.path != "/":
-            demo.app.router.routes.append(route)
+            demo.app.router.routes.insert(0, route)
     demo.block_thread()
+
