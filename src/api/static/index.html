@@ -201,8 +201,8 @@
           <input id="numColors" type="range" min="8" max="32" step="2" value="16" />
         </label>
         <label>
-          Bayer Dither: <span id="ditherVal">6.0</span>
-          <input id="dither" type="range" min="0" max="12" step="1" value="6" />
+          Bayer Dither: <span id="ditherVal">4.0</span>
+          <input id="dither" type="range" min="0" max="12" step="1" value="4" />
         </label>
       </div>
 
@@ -256,12 +256,40 @@
     let selectedFile = null;
     let currentJobId = null;
 
-    document.getElementById('numColors').addEventListener('input', (e) => {
+    const MODE_PRESETS = {
+      classical: { grid_size: 64, num_colors: 16, dither_strength: 4, uses_quant_controls: true },
+      hybrid:    { grid_size: 64, num_colors: 16, dither_strength: 0, uses_quant_controls: true },
+      cut:       { grid_size: 128, num_colors: 16, dither_strength: 0, uses_quant_controls: false },
+    };
+
+    const modeSelect = document.getElementById('mode');
+    const gridSelect = document.getElementById('gridSize');
+    const colorsInput = document.getElementById('numColors');
+    const ditherInput = document.getElementById('dither');
+
+    function applyModePreset(mode) {
+      const p = MODE_PRESETS[mode] || MODE_PRESETS.classical;
+      gridSelect.value = String(p.grid_size);
+      colorsInput.value = String(p.num_colors);
+      document.getElementById('colorsVal').textContent = String(p.num_colors);
+      ditherInput.value = String(p.dither_strength);
+      document.getElementById('ditherVal').textContent = Number(p.dither_strength).toFixed(1);
+
+      const disabled = !p.uses_quant_controls;
+      gridSelect.disabled = disabled;
+      colorsInput.disabled = disabled;
+      ditherInput.disabled = disabled;
+    }
+
+    modeSelect.addEventListener('change', (e) => applyModePreset(e.target.value));
+
+    colorsInput.addEventListener('input', (e) => {
       document.getElementById('colorsVal').textContent = e.target.value;
     });
-    document.getElementById('dither').addEventListener('input', (e) => {
+    ditherInput.addEventListener('input', (e) => {
       document.getElementById('ditherVal').textContent = Number(e.target.value).toFixed(1);
     });
+    applyModePreset(modeSelect.value);
 
     fileInput.addEventListener('change', (e) => {
       const f = e.target.files[0];

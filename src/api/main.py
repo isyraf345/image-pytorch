@@ -44,6 +44,28 @@ app.add_middleware(
 
 telemetry = TelemetryStore(TELEMETRY_DB)
 
+# Empirically tuned default presets per ML mode (from scripts/tune_presets.py)
+MODE_PRESETS: dict[str, dict[str, int | float | bool]] = {
+    "classical": {
+        "grid_size": 64,
+        "num_colors": 16,
+        "dither_strength": 4.0,
+        "uses_quant_controls": True,
+    },
+    "hybrid": {
+        "grid_size": 64,
+        "num_colors": 16,
+        "dither_strength": 0.0,
+        "uses_quant_controls": True,
+    },
+    "cut": {
+        "grid_size": 128,
+        "num_colors": 16,
+        "dither_strength": 0.0,
+        "uses_quant_controls": False,
+    },
+}
+
 # Discover available PyTorch checkpoints (prefer v2 over v1)
 _MODEL_CANDIDATES: list[tuple[str, Path]] = [
     ("cut_v2", MODELS_DIR / "cut_portrait2pixel_v2.pt"),
@@ -97,6 +119,7 @@ def health() -> dict:
         "default_neural_version": _DEFAULT_NEURAL_VERSION,
         "available_neural_versions": list(_LOADED_CONVERTERS.keys()),
         "available_modes": modes,
+        "presets": MODE_PRESETS,
     }
 
 
@@ -105,10 +128,14 @@ async def convert_portrait(
     file: UploadFile = File(...),
     mode: Literal["classical", "cut", "hybrid"] = Form("classical"),
     model_version: str | None = Form(None),
-    grid_size: int = Form(64),
-    num_colors: int = Form(16),
-    dither_strength: float = Form(6.0),
+    grid_size: int | None = Form(None),
+    num_colors: int | None = Form(None),
+    dither_strength: float | None = Form(None),
 ) -> dict:
+    preset = MODE_PRESETS[mode]
+    grid_size = int(preset["grid_size"]) if grid_size is None else grid_size
+    num_colors = int(preset["num_colors"]) if num_colors is None else num_colors
+    dither_strength = float(preset["dither_strength"]) if dither_strength is None else dither_strength
     if grid_size not in (32, 64, 96, 128):
         raise HTTPException(status_code=400, detail="grid_size must be one of 32, 64, 96, 128.")
     if not (4 <= num_colors <= 32):

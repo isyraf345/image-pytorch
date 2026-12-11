@@ -53,7 +53,25 @@ class _ConverterHomePageState extends State<ConverterHomePage> {
   String _mode = 'classical';
   int _gridSize = 64;
   int _numColors = 16;
-  double _ditherStrength = 6.0;
+  double _ditherStrength = 4.0;
+
+  static const Map<String, Map<String, num>> _modePresets = {
+    'classical': {'grid': 64, 'colors': 16, 'dither': 4.0},
+    'hybrid': {'grid': 64, 'colors': 16, 'dither': 0.0},
+    'cut': {'grid': 128, 'colors': 16, 'dither': 0.0},
+  };
+
+  bool get _usesQuantControls => _mode != 'cut';
+
+  void _onModeChanged(String nextMode) {
+    final preset = _modePresets[nextMode] ?? _modePresets['classical']!;
+    setState(() {
+      _mode = nextMode;
+      _gridSize = preset['grid']!.toInt();
+      _numColors = preset['colors']!.toInt();
+      _ditherStrength = preset['dither']!.toDouble();
+    });
+  }
 
   bool _isConverting = false;
   String? _statusMessage;
@@ -272,48 +290,60 @@ class _ConverterHomePageState extends State<ConverterHomePage> {
                           child: Text('PyTorch CUT (Raw Neural)'),
                         ),
                       ],
-                      onChanged: (v) => setState(() => _mode = v ?? 'classical'),
+                      onChanged: (v) => _onModeChanged(v ?? 'classical'),
                     ),
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<int>(
-                      initialValue: _gridSize,
-                      decoration: const InputDecoration(
-                        labelText: 'Pixel Grid Size',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+                    Opacity(
+                      opacity: _usesQuantControls ? 1.0 : 0.4,
+                      child: IgnorePointer(
+                        ignoring: !_usesQuantControls,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            DropdownButtonFormField<int>(
+                              key: ValueKey('grid_$_gridSize'),
+                              initialValue: _gridSize,
+                              decoration: const InputDecoration(
+                                labelText: 'Pixel Grid Size',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              items: const [
+                                DropdownMenuItem(value: 32, child: Text('32 × 32 (Chunky Retro)')),
+                                DropdownMenuItem(value: 64, child: Text('64 × 64 (Classic 16-bit)')),
+                                DropdownMenuItem(value: 96, child: Text('96 × 96 (Detailed)')),
+                                DropdownMenuItem(value: 128, child: Text('128 × 128 (Hi-Res)')),
+                              ],
+                              onChanged: (v) => setState(() => _gridSize = v ?? 64),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Palette Colors: $_numColors',
+                              style: const TextStyle(fontSize: 13, color: Colors.white70),
+                            ),
+                            Slider(
+                              value: _numColors.toDouble(),
+                              min: 8,
+                              max: 32,
+                              divisions: 12,
+                              label: '$_numColors',
+                              onChanged: (v) => setState(() => _numColors = v.round()),
+                            ),
+                            Text(
+                              'Bayer Dither: ${_ditherStrength.toStringAsFixed(1)}',
+                              style: const TextStyle(fontSize: 13, color: Colors.white70),
+                            ),
+                            Slider(
+                              value: _ditherStrength,
+                              min: 0,
+                              max: 12,
+                              divisions: 12,
+                              label: _ditherStrength.toStringAsFixed(1),
+                              onChanged: (v) => setState(() => _ditherStrength = v),
+                            ),
+                          ],
+                        ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 32, child: Text('32 × 32 (Chunky Retro)')),
-                        DropdownMenuItem(value: 64, child: Text('64 × 64 (Classic 16-bit)')),
-                        DropdownMenuItem(value: 96, child: Text('96 × 96 (Detailed)')),
-                        DropdownMenuItem(value: 128, child: Text('128 × 128 (Hi-Res)')),
-                      ],
-                      onChanged: (v) => setState(() => _gridSize = v ?? 64),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Palette Colors: $_numColors',
-                      style: const TextStyle(fontSize: 13, color: Colors.white70),
-                    ),
-                    Slider(
-                      value: _numColors.toDouble(),
-                      min: 8,
-                      max: 32,
-                      divisions: 12,
-                      label: '$_numColors',
-                      onChanged: (v) => setState(() => _numColors = v.round()),
-                    ),
-                    Text(
-                      'Bayer Dither: ${_ditherStrength.toStringAsFixed(1)}',
-                      style: const TextStyle(fontSize: 13, color: Colors.white70),
-                    ),
-                    Slider(
-                      value: _ditherStrength,
-                      min: 0,
-                      max: 12,
-                      divisions: 12,
-                      label: _ditherStrength.toStringAsFixed(1),
-                      onChanged: (v) => setState(() => _ditherStrength = v),
                     ),
                     const SizedBox(height: 8),
                     FilledButton(
