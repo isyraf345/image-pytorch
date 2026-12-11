@@ -1,3 +1,13 @@
+---
+title: Gambar DIY — Portrait to 16-bit Pixel Art
+emoji: 🎨
+colorFrom: indigo
+colorTo: blue
+sdk: gradio
+app_file: app.py
+pinned: false
+---
+
 # Portrait -> 16-bit Pixel Art (Hybrid ML)
 
 A hybrid ML project comparing a **from-scratch Classical ML baseline** (CIELAB K-Means++ color quantization + 4×4 Bayer ordered dithering) against a **custom-trained PyTorch neural model** (**CUT — Contrastive Unpaired Translation**, trained on Google Colab).
