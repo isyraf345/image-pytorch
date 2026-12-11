@@ -39,9 +39,9 @@ class ConverterHomePage extends StatefulWidget {
 }
 
 class _ConverterHomePageState extends State<ConverterHomePage> {
-  // Defaults to your laptop's Wi-Fi IP (editable in-app anytime; use 10.0.2.2 on Android Emulator).
+  // Defaults to your live Hugging Face Spaces HTTPS backend (works anywhere on 4G/5G).
   final TextEditingController _serverUrlController =
-      TextEditingController(text: 'http://10.171.77.236:8000');
+      TextEditingController(text: 'https://hafizisyraf-gambar-diy.hf.space');
   final ImagePicker _picker = ImagePicker();
 
   String _healthText = 'Not connected';
