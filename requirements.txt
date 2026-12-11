@@ -3,9 +3,11 @@ pillow>=10.0
 scipy>=1.11
 matplotlib>=3.8
 pandas>=2.1
+torch>=2.2
 fastapi>=0.115
 uvicorn>=0.30
 python-multipart>=0.0.9
+gradio>=4.0
 # Optional: DuckDB & Parquet catalog for Bronze -> Silver -> Gold analytics
 # duckdb>=1.0
 # pyarrow>=15.0
